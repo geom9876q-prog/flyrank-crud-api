@@ -19,6 +19,12 @@ router.get("/", (req, res) => {
 router.get("/:id", (req, res) => {
     const id = Number(req.params.id);
 
+        if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({
+            error: "Invalid task ID"
+        });
+    }
+
     const task = tasks.find(task => task.id === id);
 
     if (!task) {
@@ -57,6 +63,11 @@ router.post("/", (req, res) => {
 router.put("/:id", (req, res) => {
 
     const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({
+        error: "Invalid task ID"
+    });
+}
 
     const task = tasks.find(task => task.id === id);
 
@@ -94,6 +105,12 @@ router.put("/:id", (req, res) => {
 router.delete("/:id", (req, res) => {
 
     const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({
+        error: "Invalid task ID"
+    });
+}
 
     const index = tasks.findIndex(task => task.id === id);
 
