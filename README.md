@@ -105,7 +105,7 @@ An index helps SQLite locate matching records more efficiently for queries that 
 
 The following screenshot shows the `tasks` table and its records in DB Browser for SQLite.
 
-![Database Browser Screenshot](docs/screenshots/database-browser.png)
+![Database Browser Screenshot](screenshots/DB%20BROWSER%20SQLITE.png)
 
 ## API Documentation
 
