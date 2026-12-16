@@ -2,78 +2,46 @@
 const express = require("express");
 
 const router = express.Router();
-
-// In-memory task storage
-const tasks = [
-    { id: 1, title: "Learn Node.js", done: false },
-    { id: 2, title: "Practice DSA", done: true },
-    { id: 3, title: "Build Backend API", done: false }
-];
+const db = require("../config/database");
 
 // GET all tasks
 router.get("/", (req, res) => {
+
+    const tasks = db.prepare( "SELECT * FROM tasks").all();
+
     res.status(200).json(tasks);
 });
 
 // GET task by ID
 router.get("/:id", (req, res) => {
+
     const id = Number(req.params.id);
 
-        if (!Number.isInteger(id) || id <= 0) {
+    if (!Number.isInteger(id) || id <= 0) {
         return res.status(400).json({
             error: "Invalid task ID"
         });
     }
 
-    const task = tasks.find(task => task.id === id);
+    const task = db.prepare("SELECT * FROM tasks WHERE id = ?").get(id);
 
     if (!task) {
         return res.status(404).json({
-            error: `Task ${id} not found`
+            error: "Task not found"
         });
     }
 
     res.status(200).json(task);
 });
 
-router.post("/", (req, res) => {
-
-    const { title } = req.body;
-
-    if (!title || typeof title !== "string" || !title.trim()) {
-        return res.status(400).json({
-            error: "Task title is required"
-        });
-    }
-
-    const newTask = {
-        id: tasks.length > 0
-            ? Math.max(...tasks.map(task => task.id)) + 1
-            : 1,
-        title: title.trim(),
-        done: false
-    };
-
-    tasks.push(newTask);
-
-    res.status(201).json(newTask);
-});
-
 
 router.put("/:id", (req, res) => {
 
     const id = Number(req.params.id);
+
     if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({
-        error: "Invalid task ID"
-    });
-}
-
-    const task = tasks.find(task => task.id === id);
-
-    if (!task) {
-        return res.status(404).json({
-            error: `Task ${id} not found`
+        return res.status(400).json({
+            error: "Invalid task ID"
         });
     }
 
@@ -90,15 +58,63 @@ router.put("/:id", (req, res) => {
         });
     }
 
-    if (title !== undefined) {
-        task.title = title.trim();
+    const existingTask = db.prepare(
+        "SELECT * FROM tasks WHERE id = ?"
+    ).get(id);
+
+    if (!existingTask) {
+        return res.status(404).json({
+            error: "Task not found"
+        });
     }
 
-    if (done !== undefined) {
-        task.done = done;
+    const updatedTitle = title !== undefined
+        ? title.trim()
+        : existingTask.title;
+
+    const updatedDone = done !== undefined
+        ? done
+        : Boolean(existingTask.done);
+
+    db.prepare(
+        "UPDATE tasks SET title = ?, done = ? WHERE id = ?"
+    ).run(updatedTitle, updatedDone ? 1 : 0, id);
+
+    const updatedTask = db.prepare(
+        "SELECT * FROM tasks WHERE id = ?"
+    ).get(id);
+
+    updatedTask.done = Boolean(updatedTask.done);
+
+    return res.status(200).json(updatedTask);
+});
+
+
+
+router.post("/", (req, res) => {
+
+    const { title } = req.body;
+
+    // Validation
+    if (!title || typeof title !== "string" || !title.trim()) {
+        return res.status(400).json({
+            error: "Task title is required"
+        });
     }
 
-    return res.status(200).json(task);
+    // Insert into database
+    const result = db.prepare(
+        "INSERT INTO tasks (title, done) VALUES (?, ?)"
+    ).run(title.trim(), 0);
+
+    // Fetch newly created task
+    const newTask = db.prepare(
+        "SELECT * FROM tasks WHERE id = ?"
+    ).get(result.lastInsertRowid);
+
+    newTask.done = Boolean(newTask.done);
+
+    return res.status(201).json(newTask);
 });
 
 
@@ -107,23 +123,24 @@ router.delete("/:id", (req, res) => {
     const id = Number(req.params.id);
 
     if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({
-        error: "Invalid task ID"
-    });
-}
-
-    const index = tasks.findIndex(task => task.id === id);
-
-    if (index === -1) {
-        return res.status(404).json({
-            error: `Task ${id} not found`
+        return res.status(400).json({
+            error: "Invalid task ID"
         });
     }
 
-    tasks.splice(index, 1);
+    const result = db.prepare(
+        "DELETE FROM tasks WHERE id = ?"
+    ).run(id);
+
+    if (result.changes === 0) {
+        return res.status(404).json({
+            error: "Task not found"
+        });
+    }
 
     return res.status(204).send();
 });
+
 
 
 

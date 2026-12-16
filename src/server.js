@@ -3,6 +3,7 @@ const express = require("express");
 const taskRoutes = require("./routes/taskRoutes");
 const swaggerDocument = require("./config/swagger");
 const swaggerUi = require("swagger-ui-express");
+const db = require("./config/database");
 
 const app = express();
 
