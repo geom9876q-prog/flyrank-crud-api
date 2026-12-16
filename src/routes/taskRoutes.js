@@ -7,9 +7,14 @@ const db = require("../config/database");
 // GET all tasks
 router.get("/", (req, res) => {
 
-    const tasks = db.prepare( "SELECT * FROM tasks").all();
+    const tasks = db.prepare("SELECT * FROM tasks").all();
 
-    res.status(200).json(tasks);
+    const formattedTasks = tasks.map(task => ({
+        ...task,
+        done: Boolean(task.done)
+    }));
+
+    res.status(200).json(formattedTasks);
 });
 
 // GET task by ID
@@ -30,6 +35,8 @@ router.get("/:id", (req, res) => {
             error: "Task not found"
         });
     }
+
+    task.done = Boolean(task.done);
 
     res.status(200).json(task);
 });
